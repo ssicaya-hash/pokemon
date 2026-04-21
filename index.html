@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>寶可夢屬性剋制查詢</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0d1a;
+    --card: #16162a;
+    --border: #2a2a4a;
+    --text: #e8e8ff;
+    --muted: #6b6b9a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Noto Sans TC', sans-serif;
+    background: var(--bg);
+    min-height: 100vh;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 28px 20px;
+    color: var(--text);
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: radial-gradient(ellipse at 20% 20%, rgba(229,57,53,0.07) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 80%, rgba(21,101,192,0.07) 0%, transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .wrap { position: relative; z-index: 1; width: 100%; max-width: 520px; }
+  h1 {
+    text-align: center;
+    font-size: 1.7rem;
+    font-weight: 900;
+    margin-bottom: 4px;
+    background: linear-gradient(135deg, #ff6b6b, #ffd93d, #6bcfff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .sub { text-align: center; color: var(--muted); font-size: 0.82rem; margin-bottom: 24px; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 24px;
+    margin-bottom: 16px;
+  }
+  .section-label {
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  .row { display: flex; gap: 10px; margin-bottom: 16px; }
+  .row > div { flex: 1; }
+  select {
+    width: 100%;
+    padding: 11px 36px 11px 14px;
+    background: #1e1e38;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-size: 0.95rem;
+    font-family: 'Noto Sans TC', sans-serif;
+    outline: none;
+    cursor: pointer;
+    transition: border-color 0.2s;
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%236b6b9a' d='M6 8L0 0h12z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+  }
+  select:focus { border-color: #5c73e0; }
+  select option { background: #1e1e38; }
+
+  .btn {
+    width: 100%;
+    padding: 13px;
+    background: linear-gradient(135deg, #e53935, #c62828);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-size: 1rem;
+    font-weight: 700;
+    font-family: 'Noto Sans TC', sans-serif;
+    cursor: pointer;
+    letter-spacing: 1px;
+    transition: opacity 0.2s, transform 0.1s;
+  }
+  .btn:hover { opacity: 0.85; transform: translateY(-1px); }
+  .btn:active { transform: translateY(0); }
+
+  .results-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 24px;
+    display: none;
+    animation: fadeIn 0.3s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  .result-title {
+    font-size: 0.9rem;
+    font-weight: 900;
+    color: var(--text);
+    margin-bottom: 16px;
+    text-align: center;
+    letter-spacing: 1px;
+  }
+  .tier { margin-bottom: 14px; }
+  .tier-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-weight: 700;
+    font-size: 0.88rem;
+  }
+  .tier-x4   { background: rgba(229,57,53,0.2);   border-left: 3px solid #ff5252; color: #ff6b6b; }
+  .tier-x2   { background: rgba(249,168,37,0.15);  border-left: 3px solid #ffd740; color: #ffd740; }
+  .tier-x1   { background: rgba(100,100,180,0.15); border-left: 3px solid #7777bb; color: #9e9ec0; }
+  .tier-x05  { background: rgba(21,101,192,0.15);  border-left: 3px solid #4a90d9; color: #64b5f6; }
+  .tier-x025 { background: rgba(21,101,192,0.1);   border-left: 3px solid #2255aa; color: #5599dd; }
+  .tier-x0   { background: rgba(50,50,50,0.3);     border-left: 3px solid #555;    color: #888; }
+
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tag {
+    padding: 5px 13px;
+    border-radius: 20px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    background: #1e1e38;
+    border: 1px solid var(--border);
+  }
+  .tag-x4   { border-color: #ff5252; color: #ff6b6b; }
+  .tag-x2   { border-color: #ffd740; color: #ffd740; }
+  .tag-x1   { border-color: #7777bb; color: #9e9ec0; }
+  .tag-x05  { border-color: #4a90d9; color: #64b5f6; }
+  .tag-x025 { border-color: #2255aa; color: #5599dd; }
+  .tag-x0   { border-color: #555;    color: #888; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🛡️ 寶可夢屬性剋制</h1>
+  <p class="sub">輸入防守方屬性，查看所有攻擊屬性的效果排名</p>
+
+  <div class="card">
+    <div class="section-label">防守方屬性（最多兩種）</div>
+    <div class="row">
+      <div><select id="def1"><option value="">屬性一</option></select></div>
+      <div><select id="def2"><option value="">屬性二（可選）</option></select></div>
+    </div>
+    <button class="btn" onclick="check()">查詢所有剋制效果</button>
+  </div>
+
+  <div class="results-card" id="results">
+    <div class="result-title" id="resultsTitle"></div>
+    <div id="tierList"></div>
+  </div>
+</div>
+
+<script>
+const TYPES = ["一般","草","火","水","電","蟲","飛行","岩石","毒","地面","冰","格鬥","超能力","幽靈","龍","惡","鋼","妖精"];
+
+const table = {
+  "一般":   {"一般":1,"草":1,"火":1,"水":1,"電":1,"蟲":1,"飛行":1,"岩石":0.5,"毒":1,"地面":1,"冰":1,"格鬥":1,"超能力":1,"幽靈":0,"龍":1,"惡":1,"鋼":0.5,"妖精":1},
+  "草":     {"一般":1,"草":0.5,"火":0.5,"水":2,"電":1,"蟲":0.5,"飛行":0.5,"岩石":2,"毒":0.5,"地面":2,"冰":1,"格鬥":1,"超能力":1,"幽靈":1,"龍":0.5,"惡":1,"鋼":0.5,"妖精":1},
+  "火":     {"一般":1,"草":2,"火":0.5,"水":0.5,"電":1,"蟲":2,"飛行":1,"岩石":0.5,"毒":1,"地面":1,"冰":2,"格鬥":1,"超能力":1,"幽靈":1,"龍":0.5,"惡":1,"鋼":2,"妖精":1},
+  "水":     {"一般":1,"草":0.5,"火":2,"水":0.5,"電":1,"蟲":1,"飛行":1,"岩石":2,"毒":1,"地面":2,"冰":1,"格鬥":1,"超能力":1,"幽靈":1,"龍":0.5,"惡":1,"鋼":1,"妖精":1},
+  "電":     {"一般":1,"草":0.5,"火":1,"水":2,"電":0.5,"蟲":1,"飛行":2,"岩石":1,"毒":1,"地面":0,"冰":1,"格鬥":1,"超能力":1,"幽靈":1,"龍":0.5,"惡":1,"鋼":1,"妖精":1},
+  "蟲":     {"一般":1,"草":2,"火":0.5,"水":1,"電":1,"蟲":1,"飛行":0.5,"岩石":1,"毒":0.5,"地面":1,"冰":1,"格鬥":0.5,"超能力":2,"幽靈":0.5,"龍":1,"惡":2,"鋼":0.5,"妖精":0.5},
+  "飛行":   {"一般":1,"草":2,"火":1,"水":1,"電":0.5,"蟲":2,"飛行":1,"岩石":0.5,"毒":1,"地面":1,"冰":1,"格鬥":2,"超能力":1,"幽靈":1,"龍":0.5,"惡":1,"鋼":0.5,"妖精":1},
+  "岩石":   {"一般":1,"草":1,"火":2,"水":1,"電":1,"蟲":2,"飛行":2,"岩石":1,"毒":1,"地面":0.5,"冰":2,"格鬥":0.5,"超能力":1,"幽靈":1,"龍":1,"惡":1,"鋼":0.5,"妖精":1},
+  "毒":     {"一般":1,"草":2,"火":1,"水":1,"電":1,"蟲":1,"飛行":1,"岩石":0.5,"毒":0.5,"地面":1,"冰":1,"格鬥":1,"超能力":1,"幽靈":1,"龍":1,"惡":1,"鋼":0,"妖精":2},
+  "地面":   {"一般":1,"草":0.5,"火":2,"水":1,"電":2,"蟲":1,"飛行":0,"岩石":2,"毒":2,"地面":1,"冰":1,"格鬥":1,"超能力":1,"幽靈":1,"龍":1,"惡":1,"鋼":2,"妖精":1},
+  "冰":     {"一般":1,"草":2,"火":0.5,"水":0.5,"電":1,"蟲":1,"飛行":2,"岩石":1,"毒":1,"地面":2,"冰":0.5,"格鬥":1,"超能力":1,"幽靈":1,"龍":2,"惡":1,"鋼":0.5,"妖精":1},
+  "格鬥":   {"一般":2,"草":1,"火":1,"水":1,"電":1,"蟲":0.5,"飛行":0.5,"岩石":2,"毒":0.5,"地面":1,"冰":2,"格鬥":1,"超能力":0.5,"幽靈":0,"龍":1,"惡":2,"鋼":2,"妖精":0.5},
+  "超能力": {"一般":1,"草":1,"火":1,"水":1,"電":1,"蟲":1,"飛行":1,"岩石":1,"毒":2,"地面":1,"冰":1,"格鬥":2,"超能力":0.5,"幽靈":1,"龍":1,"惡":0,"鋼":0.5,"妖精":1},
+  "幽靈":   {"一般":0,"草":1,"火":1,"水":1,"電":1,"蟲":1,"飛行":1,"岩石":1,"毒":1,"地面":1,"冰":1,"格鬥":1,"超能力":2,"幽靈":2,"龍":1,"惡":0.5,"鋼":1,"妖精":1},
+  "龍":     {"一般":1,"草":1,"火":1,"水":1,"電":1,"蟲":1,"飛行":1,"岩石":1,"毒":1,"地面":1,"冰":1,"格鬥":1,"超能力":1,"幽靈":1,"龍":2,"惡":1,"鋼":0.5,"妖精":0},
+  "惡":     {"一般":1,"草":1,"火":1,"水":1,"電":1,"蟲":1,"飛行":1,"岩石":1,"毒":1,"地面":1,"冰":1,"格鬥":0.5,"超能力":2,"幽靈":2,"龍":1,"惡":0.5,"鋼":1,"妖精":0.5},
+  "鋼":     {"一般":1,"草":1,"火":0.5,"水":0.5,"電":0.5,"蟲":1,"飛行":1,"岩石":2,"毒":1,"地面":1,"冰":2,"格鬥":1,"超能力":1,"幽靈":1,"龍":1,"惡":1,"鋼":0.5,"妖精":2},
+  "妖精":   {"一般":1,"草":1,"火":0.5,"水":1,"電":1,"蟲":1,"飛行":1,"岩石":1,"毒":0.5,"地面":1,"冰":1,"格鬥":2,"超能力":1,"幽靈":1,"龍":2,"惡":2,"鋼":0.5,"妖精":1},
+};
+
+function populateSelects() {
+  ['def1','def2'].forEach(id => {
+    const sel = document.getElementById(id);
+    TYPES.forEach(t => {
+      const o = document.createElement('option');
+      o.value = t; o.textContent = t;
+      sel.appendChild(o);
+    });
+  });
+}
+
+function check() {
+  const d1 = document.getElementById('def1').value;
+  const d2 = document.getElementById('def2').value;
+  if (!d1) { alert('請至少選擇一種防守屬性！'); return; }
+
+  const buckets = { 4: [], 2: [], 1: [], 0.5: [], 0.25: [], 0: [] };
+
+  TYPES.forEach(atk => {
+    const m1 = table[atk][d1];
+    const m2 = d2 ? table[atk][d2] : 1;
+    const total = m1 * m2;
+    if (total === 0)       buckets[0].push(atk);
+    else if (total >= 4)   buckets[4].push(atk);
+    else if (total >= 2)   buckets[2].push(atk);
+    else if (total >= 1)   buckets[1].push(atk);
+    else if (total >= 0.5) buckets[0.5].push(atk);
+    else                   buckets[0.25].push(atk);
+  });
+
+  const tiers = [
+    { key: 4,    cls: 'x4',   label: '🔥🔥 無比有效', mult: '× 4' },
+    { key: 2,    cls: 'x2',   label: '⚡ 超級有效',   mult: '× 2' },
+    { key: 1,    cls: 'x1',   label: '⚪ 一般效果',   mult: '× 1' },
+    { key: 0.5,  cls: 'x05',  label: '💧 效果不大',   mult: '× 0.5' },
+    { key: 0.25, cls: 'x025', label: '🧊 效果極差',   mult: '× 0.25' },
+    { key: 0,    cls: 'x0',   label: '🚫 完全無效',   mult: '× 0' },
+  ];
+
+  document.getElementById('resultsTitle').textContent = `${d1}${d2 ? ' ＋ ' + d2 : ''} 的受擊屬性效果`;
+
+  const tierList = document.getElementById('tierList');
+  tierList.innerHTML = '';
+
+  tiers.forEach(t => {
+    const types = buckets[t.key];
+    if (!types.length) return;
+    const div = document.createElement('div');
+    div.className = 'tier';
+    div.innerHTML = `
+      <div class="tier-header tier-${t.cls}">
+        ${t.label}<span style="margin-left:auto;opacity:0.7;font-size:0.8rem">${t.mult}</span>
+      </div>
+      <div class="tags">${types.map(tp => `<span class="tag tag-${t.cls}">${tp}</span>`).join('')}</div>
+    `;
+    tierList.appendChild(div);
+  });
+
+  const rc = document.getElementById('results');
+  rc.style.display = 'block';
+  rc.style.animation = 'none';
+  rc.offsetHeight;
+  rc.style.animation = '';
+  rc.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+populateSelects();
+</script>
+</body>
+</html>
